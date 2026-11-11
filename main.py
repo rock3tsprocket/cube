@@ -4,9 +4,9 @@ import discord
 from discord.ext import commands
 
 with open("settings.json", "r") as f:
-    settings = json.loads(f.read())
+    settings = json.load(f)
 
-versionnumber = "1.1.3"
+versionnumber = "1.1.4"
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -33,17 +33,11 @@ async def sync(ctx):
     print(f"Synced {synced} commands successfully!")
     return
 
-@bot.hybrid_command(name="mem")
-async def mem(ctx):
-    await ctx.send(file=discord.File("memory.json"))
-    return
-
 @bot.hybrid_command(name="help")
 async def help(ctx):
     embed = discord.Embed(title="Help")
     embed.add_field(name="Core commands:",
                     value=f"{settings["prefix"]}help\n"
-                          f"{settings["prefix"]}mem\n"
                           f"{settings["prefix"]}ping\n"
                           f"{settings["prefix"]}version\n"
                           f"{settings["prefix"]}stats\n"
@@ -60,24 +54,19 @@ async def help(ctx):
 
 @bot.hybrid_command()
 async def stats(ctx):
-    owner_id = await bot.application_info()
-    owner_id = owner_id.owner.id
-    try:
-        nomemory = False
-        f = open("memory.json", "r")
-        memorylen = len(f.read())
-        f.seek(0)
-        memorylines = len(f.readlines())
-    except OSError:
-        nomemory = True
-    finally:
-        f.close()
+    owner_id = (await bot.application_info()).owner.id
 
     embed = discord.Embed(title="Bot Stats")
-    if not nomemory:
+    if "markov" in bot.cogs:
+        with open("memory.json", "r") as f:
+            memorylen = len(f.read())
+            f.seek(0)
+            memorylines = len(f.readlines())
+
         embed.add_field(name="File Stats",
                         value=f"Size: {memorylen} bytes\n"
                         f"Lines: {memorylines}", inline=False)
+
     embed.add_field(name="Version",
                     value=f"Current version: {versionnumber}", inline=False)
     embed.add_field(name="Settings",
